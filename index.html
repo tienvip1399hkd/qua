@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Game Trắc Nghiệm - Câu Hỏi Lượng Giá</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #800000; /* Màu đỏ đô chuẩn */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Họa tiết trống đồng mờ ảo */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85vh;
+            height: 85vh;
+            background-image: url('https://cdn.pixabay.com/photo/2017/01/31/15/33/circle-2025114_960_720.png'); 
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0.1;
+            z-index: -1;
+        }
+
+        .glass-card {
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 600px;
+            padding: 2.5rem;
+            position: relative;
+            border: 3px solid #ffd700; /* Viền vàng sang trọng */
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid #f1f5f9;
+            cursor: pointer;
+            background: white;
+            text-align: left;
+            padding: 1.25rem;
+            border-radius: 16px;
+            font-weight: 700;
+            color: #374151;
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: #800000;
+            background-color: #fff1f2;
+            transform: translateX(5px);
+        }
+
+        .option-btn.wrong {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
+        }
+
+        .option-btn.correct {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #15803d !important;
+        }
+
+        .btn-primary {
+            background-color: #800000;
+            color: white;
+            font-weight: 700;
+            padding: 1.25rem 2.5rem;
+            border-radius: 1rem;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            border: 2px solid #ffd700;
+        }
+
+        .btn-primary:hover {
+            background-color: #a00000;
+            transform: scale(1.05);
+        }
+
+        .star-container {
+            font-size: 8rem;
+            margin-bottom: 1.5rem;
+            animation: starBounce 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
+        }
+
+        @keyframes starBounce {
+            from { transform: scale(0.9); filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5)); }
+            to { transform: scale(1.1); filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.8)); }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <!-- SCREEN 1: START -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-4xl font-extrabold text-red-900 mb-12 uppercase tracking-tight">Câu hỏi lượng giá</h1>
+            <button onclick="showScreen('quiz-screen')" class="btn-primary text-xl">
+                Bắt Đầu Trò Chơi
+            </button>
+        </div>
+
+        <!-- SCREEN 2: QUIZ -->
+        <div id="quiz-screen" class="hidden">
+            <h2 id="question-text" class="text-2xl font-bold text-gray-800 mb-8 leading-tight">Đang tải câu hỏi...</h2>
+            <div id="options-container" class="flex flex-col gap-2"></div>
+        </div>
+
+        <!-- SCREEN 3: REWARD SLIDE -->
+        <div id="reward-screen" class="hidden text-center">
+            <div class="star-container">⭐</div>
+            <h3 class="text-3xl font-black text-green-600 mb-2 uppercase">Chính xác!</h3>
+            <p class="text-gray-600 text-lg font-medium mb-10">Chúc mừng bạn đã nhận được 1 sao</p>
+            <button id="reward-next-btn" onclick="goToNextQuestion()" class="btn-primary text-lg">
+                Tiếp tục
+            </button>
+        </div>
+
+        <!-- SCREEN 4: END -->
+        <div id="end-screen" class="hidden text-center">
+            <div class="text-7xl mb-6">🏆</div>
+            <h2 class="text-3xl font-bold text-red-900 mb-4 uppercase">Hoàn Thành!</h2>
+            <p class="text-gray-600 mb-6 font-medium">Bạn đã xuất sắc vượt qua bài lượng giá</p>
+            
+            <div class="bg-red-50 p-6 rounded-2xl mb-8 border border-red-200">
+                <p class="text-red-800 font-bold text-lg mb-2 uppercase tracking-wide">Thành tích của bạn</p>
+                <div id="final-stars" class="flex justify-center gap-2 text-4xl mb-3"></div>
+                <p id="final-score-text" class="text-gray-700 font-bold text-xl"></p>
+            </div>
+            
+            <button onclick="location.reload()" class="w-full bg-red-900 text-white py-4 rounded-xl font-bold hover:bg-black transition shadow-lg uppercase">
+                Chơi Lại
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Đâu là \"Hạt nhân\" của khối đại đoàn kết toàn dân tộc?", a: ["Sự đoàn kết giữa các tôn giáo.", "Sự đoàn kết, thống nhất trong Đảng.", "Sự đoàn kết giữa các thế hệ sinh viên.", "Sự hợp tác với các quốc gia khác."], c: 1 },
+            { q: "Theo Sơ đồ 5.1 (tài liệu học tập), nền tảng của khối đại đoàn kết bao gồm những lực lượng nào?", a: ["Công nhân và Nông dân.", "Công nhân và Trí thức.", "Công nhân, Nông dân và Trí thức.", "Toàn thể nhân dân yêu nước."], c: 2 },
+            { q: "Để xây dựng khối đại đoàn kết, Hồ Chí Minh cho rằng cần có điều kiện gì đối với con người?", a: ["Phải có trình độ học vấn cao.", "Phải có lòng khoan dung, độ lượng.", "Phải có cùng một tôn giáo.", "Phải có địa vị xã hội giống nhau."], c: 1 },
+            { q: "Trong làm việc nhóm, phương thức nào thể hiện đúng tinh thần \"Hiệp thương dân chủ\"?", a: ["Nhóm trưởng tự quyết định mọi việc.", "Ép buộc các thành viên làm theo ý mình.", "Các thành viên cùng bàn bạc để thống nhất.", "Ai làm phần nấy, không cần trao đổi."], c: 2 },
+            { q: "Điền vào chỗ trống: \"Đoàn kết, đoàn kết, đại đoàn kết. ..., ..., đại ...\"", a: ["Thắng lợi / Thắng lợi / Thắng lợi.", "Thành công / Thành công / Thành công.", "Quyết tâm / Quyết tâm / Quyết tâm.", "Tiến lên / Tiến lên / Tiến lên."], c: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let starCount = 0;
+        let isQuestionResolved = false;
+
+        function showScreen(screenId) {
+            ['start-screen', 'quiz-screen', 'reward-screen', 'end-screen'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.classList.add('hidden');
+            });
+            const targetScreen = document.getElementById(screenId);
+            if (targetScreen) targetScreen.classList.remove('hidden');
+            
+            if (screenId === 'quiz-screen') showQuestion();
+        }
+
+        function showQuestion() {
+            isQuestionResolved = false;
+            const qData = questions[currentQuestion];
+            document.getElementById('question-text').innerText = qData.q;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            qData.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.innerText = opt;
+                btn.onclick = (e) => handleAnswer(index, e.target);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, targetBtn) {
+            if (isQuestionResolved) return;
+            if (selectedIndex === questions[currentQuestion].c) {
+                isQuestionResolved = true;
+                starCount++;
+                targetBtn.classList.add('correct');
+                setTimeout(() => {
+                    showScreen('reward-screen');
+                    const nextBtn = document.getElementById('reward-next-btn');
+                    nextBtn.innerText = (currentQuestion === questions.length - 1) ? "Xem kết quả" : "Tiếp tục";
+                }, 600);
+            } else {
+                targetBtn.classList.add('wrong');
+                targetBtn.disabled = true;
+            }
+        }
+
+        function goToNextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) showScreen('quiz-screen');
+            else showEndScreen();
+        }
+
+        function showEndScreen() {
+            showScreen('end-screen');
+            document.getElementById('final-stars').innerHTML = '⭐'.repeat(starCount);
+            document.getElementById('final-score-text').innerText = `TỔNG CỘNG: ${starCount} SAO`;
+        }
+    </script>
+</body>
+</html>
